@@ -4,7 +4,7 @@ import { X, Building2, Users, Coins, Clock, BookOpen, Heart, Map, Globe, Sparkle
 import { useCountryDetails } from '../../hooks/useCountryDetails';
 import { geoCentroid } from 'd3-geo';
 import InlineAIChat from '../ai/InlineAIChat';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { AreaChart, Area, Tooltip, ResponsiveContainer } from 'recharts';
 
 function getDistance(c1, c2) {
   const R = 6371; // km

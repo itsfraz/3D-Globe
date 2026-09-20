@@ -142,7 +142,7 @@ export default function GeoChallenge({
     if (timeLeft === 0 && !isAnswered && gameState === 'playing') {
       handleTimeUp();
     }
-  }, [timeLeft, isAnswered, gameState]);
+  }, [timeLeft, isAnswered, gameState, handleTimeUp]);
 
   const handleTimeUp = useCallback(() => {
     if (isAnswered) return;
@@ -226,12 +226,6 @@ export default function GeoChallenge({
       setQuizTargetCountry(null);
       if (setQuizFeedback) setQuizFeedback(null);
       
-      const finalScore = isAnswered && selectedAnswer && selectedAnswer !== 'timeout' && 
-                         (selectedAnswer.isCorrect || 
-                          (questions[currentIndex].mode === 'guess_capital' && selectedAnswer.capital === questions[currentIndex].target.capital) ||
-                          (questions[currentIndex].mode !== 'guess_capital' && selectedAnswer.name === questions[currentIndex].target.name))
-                         ? score : score; // Note: score is already updated by setScore above, but setState is async. Actually `score` state reflects the previous answer immediately if we wait for next render. But in handleNext, score might not be flushed if they click very fast. It's safer to use the state `score` because handleNext requires manual click, meaning state HAS flushed.
-                         
       if (userJourney?.recordQuizScore) {
         userJourney.recordQuizScore(score, TOTAL_QUESTIONS);
       }

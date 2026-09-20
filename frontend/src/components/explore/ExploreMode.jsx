@@ -59,11 +59,12 @@ export default function ExploreMode({ isOpen, onClose, countriesData, onSelectCo
         try {
           const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000';
           const topic = selectedCategory === 'Random' ? 'an interesting fact' : `an interesting fact about ${selectedCategory}`;
-          const res = await fetch(`${apiUrl}/api/ask`, {
+          const res = await fetch(`${apiUrl}/api/ai/chat`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              country: selected.name,
+              contextType: 'country',
+              contextData: { country: selected.name },
               question: `Tell me one short, fascinating, 1-2 sentence fact about ${selected.name} specifically related to ${topic}. Do not include greetings. Just the fact.`,
               chatHistory: []
             })

@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
-import { X, Search, Map, Users, CircleDollarSign, Languages, Globe, Scale, BookOpen } from 'lucide-react';
+import { X, Search, Map, Users, CircleDollarSign, Scale, BookOpen } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useCountryDetails } from '../../hooks/useCountryDetails';
 
