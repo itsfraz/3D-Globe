@@ -1,20 +1,29 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Layers, Users, Map, Globe, DollarSign, Clock, CloudRain, Plane, AlertTriangle, Activity } from 'lucide-react';
+import { X, Layers, Users, Map, Globe, DollarSign, Clock, CloudRain, AlertTriangle } from 'lucide-react';
+import WeatherCard from '../weather/WeatherCard';
+import { useWeather } from '../../hooks/useWeather';
+import { DEFAULT_COORDINATES } from '../../services/weatherService';
 
 const AVAILABLE_LAYERS = [
   { id: 'borders', label: 'Country Borders', icon: <Globe size={14} />, type: 'static' },
   { id: 'population', label: 'Population', icon: <Users size={14} />, type: 'static' },
   { id: 'density', label: 'Population Density', icon: <Map size={14} />, type: 'static' },
   { id: 'timezones', label: 'Time Zones (Day/Night)', icon: <Clock size={14} />, type: 'live' },
+  { id: 'weather', label: 'Live Weather (Open-Meteo)', icon: <CloudRain size={14} />, type: 'live' },
   { id: 'gdp', label: 'GDP', icon: <DollarSign size={14} />, type: 'dynamic' },
-  { id: 'weather', label: 'Live Weather', icon: <CloudRain size={14} />, type: 'api_required' },
-  { id: 'tourism', label: 'Tourism Data', icon: <Plane size={14} />, type: 'api_required' },
-  { id: 'earthquakes', label: 'Live Earthquakes', icon: <Activity size={14} />, type: 'api_required' },
 ];
 
 export default function GlobalLayersPanel({ isOpen, onClose, activeLayer, setActiveLayer, selectedCountry }) {
   const [currentTime, setCurrentTime] = useState(new Date());
+
+  // Weather State (Open-Meteo)
+  const targetLat = selectedCountry?.lat ?? DEFAULT_COORDINATES.latitude;
+  const targetLng = selectedCountry?.lng ?? DEFAULT_COORDINATES.longitude;
+  const { weatherData, loading: weatherLoading, error: weatherError, refetch: refetchWeather } = useWeather(
+    activeLayer === 'weather' ? targetLat : null,
+    activeLayer === 'weather' ? targetLng : null
+  );
 
   // GDP State
   const [gdpData, setGdpData] = useState(null);
@@ -85,33 +94,26 @@ export default function GlobalLayersPanel({ isOpen, onClose, activeLayer, setAct
         <div className="p-4 flex flex-col gap-2 max-h-[60vh] overflow-y-auto custom-scrollbar">
           {AVAILABLE_LAYERS.map(layer => {
             const isActive = activeLayer === layer.id;
-            const isApiRequired = layer.type === 'api_required';
 
             return (
               <div key={layer.id} className="flex flex-col gap-1">
                 <button
-                  disabled={isApiRequired}
                   onClick={() => setActiveLayer(layer.id)}
                   className={`flex items-center justify-between p-3 rounded-xl transition-all border ${
                     isActive
                       ? 'bg-teal-500/10 border-teal-500/30 text-white shadow-[0_0_15px_rgba(45,212,191,0.1)]'
-                      : isApiRequired
-                      ? 'bg-transparent border-transparent text-gray-600 cursor-not-allowed'
                       : 'bg-white/5 border-transparent text-gray-300 hover:bg-white/10 hover:border-white/10'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`${isActive ? 'text-teal-400' : isApiRequired ? 'text-gray-600' : 'text-gray-400'}`}>
+                    <div className={isActive ? 'text-teal-400' : 'text-gray-400'}>
                       {layer.icon}
                     </div>
                     <span className="text-sm font-medium">{layer.label}</span>
                   </div>
                   
-                  {isActive && !isApiRequired && (
+                  {isActive && (
                     <div className="w-2 h-2 rounded-full bg-teal-400 shadow-[0_0_8px_rgba(45,212,191,0.8)]" />
-                  )}
-                  {isApiRequired && (
-                    <AlertTriangle size={12} className="text-yellow-600/50" />
                   )}
                 </button>
 
@@ -152,6 +154,18 @@ export default function GlobalLayersPanel({ isOpen, onClose, activeLayer, setAct
                     </motion.div>
                   )}
 
+                  {isActive && layer.id === 'weather' && (
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="px-1 py-1 mx-1 mt-1">
+                      <WeatherCard 
+                        weatherData={weatherData}
+                        loading={weatherLoading}
+                        error={weatherError}
+                        locationName={selectedCountry ? selectedCountry.name : DEFAULT_COORDINATES.label}
+                        onRefresh={refetchWeather}
+                      />
+                    </motion.div>
+                  )}
+
                   {isActive && layer.id === 'gdp' && (
                     <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="px-3 py-3 bg-black/20 rounded-lg mx-1 mt-1 border border-teal-500/20 flex flex-col gap-2 shadow-inner">
                       {!selectedCountry ? (
@@ -183,12 +197,6 @@ export default function GlobalLayersPanel({ isOpen, onClose, activeLayer, setAct
                       ) : (
                         <div className="text-xs text-gray-400">No data available.</div>
                       )}
-                    </motion.div>
-                  )}
-
-                  {isApiRequired && (
-                    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="px-3 py-2 text-[10px] text-yellow-500/70 ml-8 border-l border-yellow-500/20 pl-2">
-                      Requires external API configuration to enable.
                     </motion.div>
                   )}
                 </AnimatePresence>

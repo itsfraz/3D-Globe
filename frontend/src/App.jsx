@@ -9,9 +9,14 @@ import GeoChallenge from './components/quiz/GeoChallenge';
 import AIWorldGuide from './components/ai/AIWorldGuide';
 import GlobalLayersPanel from './components/layers/GlobalLayersPanel';
 import MobileSidebar from './components/navigation/MobileSidebar';
-import { Globe2, Sparkles, Heart, User, Search, Menu, Command, Trophy, Layers } from 'lucide-react';
+import WeatherModal from './components/weather/WeatherModal';
+import CountryPopulationModal from './components/country/CountryPopulationModal';
+import { Globe2, Sparkles, Heart, User, Search, Menu, Command, Trophy, Layers, CloudRain, Users } from 'lucide-react';
 import { useGlobeData } from './hooks/useGlobeData';
 import { useUserJourney } from './hooks/useUserJourney';
+import { useWeather } from './hooks/useWeather';
+import { DEFAULT_COORDINATES } from './services/weatherService';
+import { geoCentroid } from 'd3-geo';
 
 const loadingQuotes = [
   "Mapping sovereign boundaries...",
@@ -49,6 +54,37 @@ function App() {
   const [activeLayer, setActiveLayer] = useState('borders');
   
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isWeatherModalOpen, setIsWeatherModalOpen] = useState(false);
+  const [isPopulationModalOpen, setIsPopulationModalOpen] = useState(false);
+
+  // Select country on 3D globe by name
+  const handleSelectCountryByName = (countryName) => {
+    if (!countriesData || !countryName) return;
+    const lower = countryName.toLowerCase();
+    const found = countriesData.find(c => 
+      c.properties.name.toLowerCase() === lower ||
+      c.properties.name.toLowerCase().includes(lower) ||
+      lower.includes(c.properties.name.toLowerCase())
+    );
+    if (found) {
+      setSelectedCountry(found.properties);
+    }
+  };
+
+  // Compute selected country coordinates for weather
+  const selectedCountryCoords = React.useMemo(() => {
+    if (!selectedCountry || !countriesData) return null;
+    const currentFeature = countriesData.find(f => f.properties.name === selectedCountry.name);
+    if (!currentFeature) return null;
+    const center = geoCentroid(currentFeature);
+    if (isNaN(center[0]) || isNaN(center[1])) return null;
+    return center; // [lng, lat]
+  }, [selectedCountry, countriesData]);
+
+  const { weatherData: headerWeather } = useWeather(
+    selectedCountryCoords ? selectedCountryCoords[1] : DEFAULT_COORDINATES.latitude,
+    selectedCountryCoords ? selectedCountryCoords[0] : DEFAULT_COORDINATES.longitude
+  );
 
   const userJourney = useUserJourney();
 
@@ -64,7 +100,13 @@ function App() {
   // Wait for both globe textures and data
   useEffect(() => {
     if (isDataLoaded && isGlobeReady) {
-      setTimeout(() => setIsAppReady(true), 300);
+      const timer = setTimeout(() => setIsAppReady(true), 300);
+      return () => clearTimeout(timer);
+    }
+    // Fallback: If data is loaded, dismiss loading overlay after at most 2.5s even if globe texture callback was delayed
+    if (isDataLoaded) {
+      const fallbackTimer = setTimeout(() => setIsAppReady(true), 2500);
+      return () => clearTimeout(fallbackTimer);
     }
   }, [isDataLoaded, isGlobeReady]);
 
@@ -206,6 +248,29 @@ function App() {
           </div>
 
           <button 
+            onClick={() => setIsWeatherModalOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-sky-400 hover:bg-sky-500/10 hover:border-sky-500/30 transition-all font-medium text-xs sm:text-sm"
+            title="Open-Meteo Live Weather Forecast"
+          >
+            <CloudRain size={14} className="sm:w-4 sm:h-4 text-sky-400" />
+            <span className="hidden sm:inline">Weather</span>
+            {headerWeather?.current && (
+              <span className="text-white text-xs font-semibold ml-0.5">
+                {Math.round(headerWeather.current.temperature)}°
+              </span>
+            )}
+          </button>
+
+          <button 
+            onClick={() => setIsPopulationModalOpen(true)}
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-teal-300 hover:bg-teal-500/10 hover:border-teal-500/30 transition-all font-medium text-xs sm:text-sm"
+            title="REST Countries Population Lookup (v3.1)"
+          >
+            <Users size={14} className="sm:w-4 sm:h-4 text-teal-400" />
+            <span className="hidden sm:inline">Population</span>
+          </button>
+
+          <button 
             onClick={() => setIsLayersPanelOpen(true)}
             className="flex items-center gap-2 px-2.5 sm:px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-emerald-400 hover:bg-emerald-500/10 hover:border-emerald-500/30 transition-all font-medium text-xs sm:text-sm"
           >
@@ -304,6 +369,8 @@ function App() {
         onOpenQuiz={() => setIsQuizModeOpen(true)}
         onOpenAIGuide={() => setIsAIGuideOpen(true)}
         onOpenLayers={() => setIsLayersPanelOpen(true)}
+        onOpenWeather={() => setIsWeatherModalOpen(true)}
+        onOpenPopulation={() => setIsPopulationModalOpen(true)}
         isNightMode={isNightMode}
         onToggleNightMode={() => setIsNightMode(!isNightMode)}
         showArcs={showArcs}
@@ -362,7 +429,22 @@ function App() {
         onOpenAIGuide={() => setIsAIGuideOpen(true)}
         onOpenLayers={() => setIsLayersPanelOpen(true)}
         onOpenJourney={() => setIsJourneyPanelOpen(true)}
+        onOpenWeather={() => setIsWeatherModalOpen(true)}
+        onOpenPopulation={() => setIsPopulationModalOpen(true)}
         userJourneyFavoritesCount={userJourney?.favorites?.length || 0}
+      />
+      {/* Global Weather Hub Modal */}
+      <WeatherModal 
+        isOpen={isWeatherModalOpen}
+        onClose={() => setIsWeatherModalOpen(false)}
+        selectedCountry={selectedCountry}
+        countryCoords={selectedCountryCoords}
+      />
+      {/* Global Population Finder Modal (REST Countries v3.1) */}
+      <CountryPopulationModal 
+        isOpen={isPopulationModalOpen}
+        onClose={() => setIsPopulationModalOpen(false)}
+        onSelectCountryOnGlobe={handleSelectCountryByName}
       />
     </div>
   );

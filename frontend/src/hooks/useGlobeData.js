@@ -17,11 +17,15 @@ export function useGlobeData() {
         const countriesTopoJson = module.default || module;
         const geoJson = feature(countriesTopoJson, countriesTopoJson.objects.countries);
         
-        // Fetch extended data
+        // Fetch extended data safely (non-blocking fallback)
         if (!cachedMledozeDb) {
-          const fallbackRes = await fetch(`https://cdn.jsdelivr.net/gh/mledoze/countries@master/dist/countries.json`);
-          if (fallbackRes.ok) {
-            cachedMledozeDb = await fallbackRes.json();
+          try {
+            const fallbackRes = await fetch(`https://cdn.jsdelivr.net/gh/mledoze/countries@master/dist/countries.json`);
+            if (fallbackRes.ok) {
+              cachedMledozeDb = await fallbackRes.json();
+            }
+          } catch (networkErr) {
+            console.warn("Could not fetch extended country data from CDN, continuing with basic GeoJSON:", networkErr);
           }
         }
 

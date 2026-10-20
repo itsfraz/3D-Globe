@@ -296,6 +296,16 @@ export default function GlobeView({
             return isDay ? 'rgba(250, 204, 21, 0.3)' : 'rgba(2, 6, 23, 0.7)';
           }
 
+          if (activeLayer === 'weather') {
+            const centroid = geoCentroid(d);
+            if (isNaN(centroid[1])) return 'rgba(100, 100, 100, 0.2)';
+            const absLat = Math.abs(centroid[1]);
+            if (absLat < 23.5) return 'rgba(251, 146, 60, 0.45)'; // Tropical warm amber
+            if (absLat < 45) return 'rgba(45, 212, 191, 0.4)'; // Temperate teal
+            if (absLat < 66.5) return 'rgba(56, 189, 248, 0.45)'; // Cool sky blue
+            return 'rgba(165, 243, 252, 0.55)'; // Arctic/Polar icy
+          }
+
           // Default / Borders
           if (hoveredCountry && hoveredCountry.properties.name === d.properties.name) {
             return 'rgba(34, 211, 238, 0.45)';
@@ -352,6 +362,11 @@ export default function GlobeView({
               
               extraInfo = `<div style="font-size: 11px; color: #94a3b8; margin-top: 2px;">Local Time: ~${timeStr}</div>`;
             }
+          } else if (activeLayer === 'weather') {
+            const centroid = geoCentroid(d);
+            const absLat = Math.abs(centroid[1] || 0);
+            const climateZone = absLat < 23.5 ? 'Tropical Zone (Warm)' : absLat < 45 ? 'Subtropical / Temperate' : absLat < 66.5 ? 'Cool Temperate' : 'Polar / Arctic (Cold)';
+            extraInfo = `<div style="font-size: 11px; color: #38bdf8; margin-top: 2px;">Climate: ${climateZone}</div>`;
           }
 
           return `

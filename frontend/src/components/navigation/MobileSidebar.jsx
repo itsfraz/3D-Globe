@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { X, Sparkles, Trophy, Layers, Heart, User } from 'lucide-react';
+import { X, Sparkles, Trophy, Layers, Heart, User, CloudRain, Users } from 'lucide-react';
 
 export default function MobileSidebar({
   isOpen,
@@ -10,6 +10,8 @@ export default function MobileSidebar({
   onOpenAIGuide,
   onOpenLayers,
   onOpenJourney,
+  onOpenWeather,
+  onOpenPopulation,
   userJourneyFavoritesCount
 }) {
   // Handle escape key to close
@@ -118,6 +120,24 @@ export default function MobileSidebar({
           >
             <Layers size={18} /> 
             Map Layers
+          </button>
+
+          <button 
+            type="button"
+            onClick={() => handleAction(onOpenWeather)}
+            className="w-full text-left px-4 py-3 rounded-xl text-sky-400 hover:text-sky-300 hover:bg-sky-500/10 font-medium transition-colors flex items-center gap-3"
+          >
+            <CloudRain size={18} /> 
+            Live Weather (Open-Meteo)
+          </button>
+
+          <button 
+            type="button"
+            onClick={() => handleAction(onOpenPopulation)}
+            className="w-full text-left px-4 py-3 rounded-xl text-teal-300 hover:text-teal-200 hover:bg-teal-500/10 font-medium transition-colors flex items-center gap-3"
+          >
+            <Users size={18} /> 
+            Population Finder (REST Countries)
           </button>
 
           <button 

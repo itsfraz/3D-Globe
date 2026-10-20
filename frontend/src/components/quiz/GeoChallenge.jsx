@@ -121,6 +121,17 @@ export default function GeoChallenge({
     clearQuizClickedPolygon();
   };
 
+  const handleTimeUp = useCallback(() => {
+    if (isAnswered) return;
+    setIsAnswered(true);
+    setSelectedAnswer('timeout');
+    
+    if (setQuizFeedback) {
+      const q = questions[currentIndex];
+      if (q) setQuizFeedback({ clickedName: null, targetName: q.target.name, isCorrect: false });
+    }
+  }, [isAnswered, setQuizFeedback, questions, currentIndex]);
+
   // Timer logic
   useEffect(() => {
     let timer;
@@ -143,17 +154,6 @@ export default function GeoChallenge({
       handleTimeUp();
     }
   }, [timeLeft, isAnswered, gameState, handleTimeUp]);
-
-  const handleTimeUp = useCallback(() => {
-    if (isAnswered) return;
-    setIsAnswered(true);
-    setSelectedAnswer('timeout');
-    
-    if (setQuizFeedback) {
-      const q = questions[currentIndex];
-      if (q) setQuizFeedback({ clickedName: null, targetName: q.target.name, isCorrect: false });
-    }
-  }, [isAnswered, setQuizFeedback, questions, currentIndex]);
 
   // Handle globe clicks for locate mode
   useEffect(() => {

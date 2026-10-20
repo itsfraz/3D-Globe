@@ -5,6 +5,8 @@ import { useCountryDetails } from '../../hooks/useCountryDetails';
 import { geoCentroid } from 'd3-geo';
 import InlineAIChat from '../ai/InlineAIChat';
 import { AreaChart, Area, Tooltip, ResponsiveContainer } from 'recharts';
+import WeatherCard from '../weather/WeatherCard';
+import { useWeather } from '../../hooks/useWeather';
 
 function getDistance(c1, c2) {
   const R = 6371; // km
@@ -93,6 +95,26 @@ export default function CountryInfoPanel({ country, onClose, userJourney, countr
       addExploration(country);
     }
   }, [country, addExploration]);
+
+  // Centroid coordinates for Open-Meteo Weather
+  const countryCentroid = useMemo(() => {
+    if (!country || !countriesData) return null;
+    const currentFeature = countriesData.find(f => f.properties.name === country.name);
+    if (!currentFeature) return null;
+    const center = geoCentroid(currentFeature);
+    if (isNaN(center[0]) || isNaN(center[1])) return null;
+    return center; // [lng, lat]
+  }, [country, countriesData]);
+
+  const { 
+    weatherData, 
+    loading: weatherLoading, 
+    error: weatherError, 
+    refetch: refetchWeather 
+  } = useWeather(
+    countryCentroid ? countryCentroid[1] : null,
+    countryCentroid ? countryCentroid[0] : null
+  );
 
   // Derived display values with clean formatting
   const iso2Code = countryDetails?.iso2 || country?.iso_a2;
@@ -206,6 +228,19 @@ export default function CountryInfoPanel({ country, onClose, userJourney, countr
                   value={loading ? "..." : areaStr} 
                 />
               </div>
+
+              {/* Real-time Weather Card */}
+              {countryCentroid && (
+                <div className="mt-3">
+                  <WeatherCard 
+                    weatherData={weatherData}
+                    loading={weatherLoading}
+                    error={weatherError}
+                    locationName={`${country.name} (${capital !== 'N/A' ? capital : 'Central'})`}
+                    onRefresh={refetchWeather}
+                  />
+                </div>
+              )}
             </div>
 
             {/* Economy & Demographics Section */}

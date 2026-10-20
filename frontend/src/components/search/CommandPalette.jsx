@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { Search, X, Shuffle, Heart, Scale, GraduationCap, Sparkles, Moon, Sun, Layers, Globe2 } from 'lucide-react';
+import { Search, X, Shuffle, Heart, Scale, GraduationCap, Sparkles, Moon, Sun, Layers, Globe2, CloudRain, Users } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export default function CommandPalette({ 
@@ -13,6 +13,8 @@ export default function CommandPalette({
   onOpenQuiz,
   onOpenAIGuide,
   onOpenLayers,
+  onOpenWeather,
+  onOpenPopulation,
   isNightMode,
   onToggleNightMode,
   showArcs,
@@ -60,9 +62,11 @@ export default function CommandPalette({
     { id: 'quiz', label: 'Start Geography Quiz', icon: <GraduationCap size={16} className="text-yellow-400" />, action: onOpenQuiz },
     { id: 'ai', label: 'Open AI World Guide', icon: <Sparkles size={16} className="text-blue-400" />, action: onOpenAIGuide },
     { id: 'layers_panel', label: 'Open Global Layers', icon: <Layers size={16} className="text-emerald-400" />, action: onOpenLayers },
+    { id: 'weather', label: 'View Live Weather (Open-Meteo)', icon: <CloudRain size={16} className="text-sky-400" />, action: onOpenWeather },
+    { id: 'population', label: 'Find Country Population (REST Countries v3.1)', icon: <Users size={16} className="text-teal-400" />, action: onOpenPopulation },
     { id: 'night', label: isNightMode ? 'Disable Night Mode' : 'Enable Night Mode', icon: isNightMode ? <Sun size={16} className="text-orange-400" /> : <Moon size={16} className="text-indigo-400" />, action: onToggleNightMode },
     { id: 'routes', label: showArcs ? 'Hide Live Routes' : 'Show Live Routes', icon: <Globe2 size={16} className="text-cyan-400" />, action: onToggleArcs },
-  ], [isNightMode, showArcs, onRandomCountry, onOpenFavorites, onOpenCompare, onOpenQuiz, onOpenAIGuide, onOpenLayers, onToggleNightMode, onToggleArcs]);
+  ], [isNightMode, showArcs, onRandomCountry, onOpenFavorites, onOpenCompare, onOpenQuiz, onOpenAIGuide, onOpenLayers, onOpenWeather, onOpenPopulation, onToggleNightMode, onToggleArcs]);
 
   // Filter countries and actions
   const results = useMemo(() => {
