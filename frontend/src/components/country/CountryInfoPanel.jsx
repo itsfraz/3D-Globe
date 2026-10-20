@@ -64,20 +64,25 @@ export default function CountryInfoPanel({ country, onClose, userJourney, countr
     fetchProfile();
   }, [country]);
 
-  // Nearby Countries logic
+  // Nearby Countries logic (optimized with precomputed centroids)
   const nearbyCountries = useMemo(() => {
     if (!country || !countriesData) return [];
     const currentFeature = countriesData.find(f => f.properties.name === country.name);
     if (!currentFeature) return [];
     
-    const center = geoCentroid(currentFeature);
-    if (isNaN(center[0])) return [];
+    const center = currentFeature.properties?.centroid || (function() {
+      try {
+        const c = geoCentroid(currentFeature);
+        return isNaN(c[0]) ? null : c;
+      } catch { return null; }
+    })();
+    if (!center) return [];
 
     const distances = countriesData
       .filter(f => f.properties.name !== country.name)
       .map(f => {
-        const c = geoCentroid(f);
-        if (isNaN(c[0])) return null;
+        const c = f.properties?.centroid;
+        if (!c || isNaN(c[0])) return null;
         return {
           country: f.properties,
           dist: getDistance(center, c)
@@ -101,9 +106,14 @@ export default function CountryInfoPanel({ country, onClose, userJourney, countr
     if (!country || !countriesData) return null;
     const currentFeature = countriesData.find(f => f.properties.name === country.name);
     if (!currentFeature) return null;
-    const center = geoCentroid(currentFeature);
-    if (isNaN(center[0]) || isNaN(center[1])) return null;
-    return center; // [lng, lat]
+    if (currentFeature.properties?.centroid) return currentFeature.properties.centroid;
+    try {
+      const center = geoCentroid(currentFeature);
+      if (isNaN(center[0]) || isNaN(center[1])) return null;
+      return center; // [lng, lat]
+    } catch {
+      return null;
+    }
   }, [country, countriesData]);
 
   const { 

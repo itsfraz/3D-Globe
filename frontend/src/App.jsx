@@ -31,6 +31,7 @@ function App() {
   // Loading states
   const { countriesData, isDataLoaded } = useGlobeData();
   const [isGlobeReady, setIsGlobeReady] = useState(false);
+  const handleGlobeReady = React.useCallback(() => setIsGlobeReady(true), []);
   const [isAppReady, setIsAppReady] = useState(false);
   const [loadingQuoteIndex, setLoadingQuoteIndex] = useState(0);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -71,14 +72,19 @@ function App() {
     }
   };
 
-  // Compute selected country coordinates for weather
+  // Compute selected country coordinates for weather (using precomputed centroid)
   const selectedCountryCoords = React.useMemo(() => {
     if (!selectedCountry || !countriesData) return null;
     const currentFeature = countriesData.find(f => f.properties.name === selectedCountry.name);
     if (!currentFeature) return null;
-    const center = geoCentroid(currentFeature);
-    if (isNaN(center[0]) || isNaN(center[1])) return null;
-    return center; // [lng, lat]
+    if (currentFeature.properties?.centroid) return currentFeature.properties.centroid;
+    try {
+      const center = geoCentroid(currentFeature);
+      if (isNaN(center[0]) || isNaN(center[1])) return null;
+      return center; // [lng, lat]
+    } catch {
+      return null;
+    }
   }, [selectedCountry, countriesData]);
 
   const { weatherData: headerWeather } = useWeather(
@@ -163,7 +169,7 @@ function App() {
         quizFeedback={quizFeedback}
         onQuizGlobeClick={setQuizClickedPolygon}
         countriesData={countriesData}
-        onGlobeReady={() => setIsGlobeReady(true)}
+        onGlobeReady={handleGlobeReady}
         isNightMode={isNightMode}
         setIsNightMode={setIsNightMode}
         showArcs={showArcs}

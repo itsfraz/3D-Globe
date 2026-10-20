@@ -62,10 +62,19 @@ export function getWeatherInterpretation(code) {
   }
 }
 
+const weatherCache = new Map();
+const WEATHER_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 /**
  * Fetch forecast from Open-Meteo
  */
 export async function fetchWeather(lat = DEFAULT_COORDINATES.latitude, lng = DEFAULT_COORDINATES.longitude) {
+  const cacheKey = `${Number(lat).toFixed(2)},${Number(lng).toFixed(2)}`;
+  const cached = weatherCache.get(cacheKey);
+  if (cached && (Date.now() - cached.timestamp < WEATHER_CACHE_TTL)) {
+    return cached.data;
+  }
+
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${Number(lat).toFixed(4)}&longitude=${Number(lng).toFixed(4)}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,weather_code&timezone=auto`;
 
   const res = await fetch(url);
@@ -104,7 +113,7 @@ export async function fetchWeather(lat = DEFAULT_COORDINATES.latitude, lng = DEF
     }
   }
 
-  return {
+  const result = {
     latitude: data.latitude,
     longitude: data.longitude,
     elevation: data.elevation,
@@ -125,4 +134,7 @@ export async function fetchWeather(lat = DEFAULT_COORDINATES.latitude, lng = DEF
     },
     hourly
   };
+
+  weatherCache.set(cacheKey, { timestamp: Date.now(), data: result });
+  return result;
 }

@@ -1,13 +1,15 @@
 import { useState, useEffect } from 'react';
 import { feature } from 'topojson-client';
 import iso3166 from 'iso-3166-1';
+import { geoCentroid } from 'd3-geo';
 
 // Cache to prevent refetching
 let cachedMledozeDb = null;
+let cachedCountriesData = null;
 
 export function useGlobeData() {
-  const [countriesData, setCountriesData] = useState([]);
-  const [isDataLoaded, setIsDataLoaded] = useState(false);
+  const [countriesData, setCountriesData] = useState(() => cachedCountriesData || []);
+  const [isDataLoaded, setIsDataLoaded] = useState(() => !!cachedCountriesData);
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -29,6 +31,12 @@ export function useGlobeData() {
           }
         }
 
+        if (cachedCountriesData) {
+          setCountriesData(cachedCountriesData);
+          setIsDataLoaded(true);
+          return;
+        }
+
         const mappedData = geoJson.features.map(f => {
           let iso_a2 = null;
           let extendedData = null;
@@ -43,6 +51,14 @@ export function useGlobeData() {
               }
             }
           }
+
+          let centroid = null;
+          try {
+            const c = geoCentroid(f);
+            if (!isNaN(c[0]) && !isNaN(c[1])) centroid = c;
+          } catch {
+            centroid = null;
+          }
           
           return {
             ...f,
@@ -51,11 +67,15 @@ export function useGlobeData() {
               iso_a2,
               population: extendedData?.population || null,
               area: extendedData?.area || null,
-              region: extendedData?.region || null
+              region: extendedData?.region || null,
+              centroid,
+              lat: centroid ? centroid[1] : null,
+              lng: centroid ? centroid[0] : null
             }
           };
         }).filter(f => f.properties && f.properties.name);
 
+        cachedCountriesData = mappedData;
         setCountriesData(mappedData);
         setIsDataLoaded(true);
       } catch (err) {
